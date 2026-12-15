@@ -14,7 +14,7 @@
 </fieldset>
 {% endfor %}
 {% endif %}
-<button>Save changes</button>
+<button>{{ submit|default:'Save changes' }}</button>
 </form>
 {% if entries %}
 <form method="post" class="mt-6" onsubmit="return confirm('Delete this entire workout? This cannot be undone.')">

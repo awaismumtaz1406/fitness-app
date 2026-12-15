@@ -1,15 +1,17 @@
 from django.contrib.auth.decorators import login_required
 from django.forms import formset_factory
-from django.shortcuts import render, redirect
 from django.http import HttpResponseBadRequest
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+
 from apps.ai_coach.services.ai_context_builder import build_context
-from apps.workouts.tracker import Workout, Entry, Session, record, stats, library
 from apps.nutrition.meals import meals
-from .metrics import Metrics, save
-from .models import Snapshot, Profile
+from apps.workouts.tracker import Entry, Session, Workout, library, record, stats
+
+from .metrics import Metrics, restore, save, targets
+from .models import Snapshot
 
 
 @api_view(["GET"])
@@ -25,8 +27,7 @@ Entries = formset_factory(
 @login_required
 def home(request, page="Overview"):
     uid = request.user.pk
-    obj = Profile.objects(user_id=uid).first()
-    p = obj.targets if obj else {}
+    p = targets(uid)
     data = request.POST if request.method == "POST" else None
     form = Metrics(data if page == "Profile" else None, initial=p)
     error = None
@@ -75,9 +76,9 @@ def preview(request):
 
 
 from bson import ObjectId
+from django.contrib import messages
 from django.http import Http404
 from django.views.decorators.http import require_POST
-from django.contrib import messages
 
 
 @login_required
@@ -98,7 +99,7 @@ def edit_session(request, key):
             group=e["muscle_group"],
             exercise=e["name"],
             sets=len(e["sets"]),
-            **e["sets"][0]
+            **e["sets"][0],
         )
         for e in workout.exercises
     ]
@@ -124,13 +125,7 @@ def remove_measurement(request, key):
     uid = request.user.pk
     if not ObjectId.is_valid(key) or not Snapshot.objects(user_id=uid, pk=key).delete():
         raise Http404
-    latest = Snapshot.objects(user_id=uid).order_by("-recorded_at", "-id").first()
-    if latest:
-        Profile.objects(user_id=uid).update_one(
-            upsert=True, set__targets=latest.profile
-        )
-    else:
-        Profile.objects(user_id=uid).delete()
+    restore(uid)
     messages.success(
         request, "Measurement removed. Targets now reflect your latest saved entry."
     )

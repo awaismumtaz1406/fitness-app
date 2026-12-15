@@ -1,14 +1,6 @@
 from django.utils import timezone
-import mongoengine as m
 
-
-class Checklist(m.Document):
-    user_id = m.IntField()
-    day = m.StringField()
-    goal = m.StringField()
-    done = m.ListField(m.IntField())
-    meta = {"indexes": [{"fields": ["user_id", "day", "goal"], "unique": True}]}
-
+from .models import Checklist
 
 menus = {
     "bulk": [

@@ -2,9 +2,11 @@ from django import forms
 from django.contrib.auth import login
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
-from django.shortcuts import render, redirect
+from django.shortcuts import redirect, render
 from mongoengine import NotUniqueError, ValidationError
+
 from .models import Account
+from .recovery import limited
 
 
 class Signup(UserCreationForm):
@@ -27,6 +29,20 @@ def access(request, signup=False):
         return redirect("/")
     data = request.POST if request.method == "POST" else None
     form = Signup(data) if signup else AuthenticationForm(request, data=data)
+    if data is not None and limited(
+        "signup" if signup else "login",
+        request.META.get("REMOTE_ADDR"),
+        20 if signup else 10,
+    ):
+        messages.error(request, "Too many attempts. Try again in five minutes.")
+        return render(
+            request,
+            "access.html",
+            dict(
+                form=Signup() if signup else AuthenticationForm(request), signup=signup
+            ),
+            status=429,
+        )
     if form.is_valid():
         if signup:
             user = form.save(commit=False)
@@ -49,10 +65,10 @@ def access(request, signup=False):
     return render(request, "access.html", {"form": form, "signup": signup})
 
 
+from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
-from django.contrib.auth import update_session_auth_hash
-from django.contrib import messages
 
 
 @login_required

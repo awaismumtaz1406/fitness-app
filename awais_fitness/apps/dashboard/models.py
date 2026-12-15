@@ -13,5 +13,7 @@ class Snapshot(m.Document):
 
 class Profile(m.Document):
     user_id = m.IntField(unique=True)
+    created_at = m.DateTimeField(default=timezone.now)
+    updated_at = m.DateTimeField(default=timezone.now)
     targets = m.DictField()
     meta = {"collection": "user_profiles"}

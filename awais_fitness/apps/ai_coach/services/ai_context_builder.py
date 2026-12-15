@@ -1,5 +1,7 @@
 from datetime import timedelta
+
 from django.utils import timezone
+
 from apps.dashboard.models import Profile
 from apps.workouts.tracker import Workout
 

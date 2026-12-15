@@ -1,11 +1,13 @@
-from django.test import SimpleTestCase, Client
-from django.utils import timezone
 from datetime import timedelta
-from apps.accounts.models import Account
-from apps.dashboard.models import Snapshot, Profile
-from apps.workouts.tracker import Workout, Movement
-from apps.nutrition.meals import Checklist
+
 from django.conf import settings
+from django.test import Client, SimpleTestCase
+from django.utils import timezone
+
+from apps.accounts.models import Account
+from apps.dashboard.models import Profile, Snapshot
+from apps.nutrition.meals import Checklist
+from apps.workouts.tracker import Movement, Workout
 
 
 class Fitness(SimpleTestCase):

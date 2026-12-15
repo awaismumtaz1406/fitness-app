@@ -1,6 +1,6 @@
+import mongoengine as m
 from django import forms
 from django.utils import timezone
-import mongoengine as m
 
 plan = {
     "Chest": ["Bench Press", "Incline Dumbbell Press", "Cable Fly"],

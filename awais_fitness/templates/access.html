@@ -4,6 +4,6 @@
 <h1>{% if signup %}Create account{% else %}Welcome back{% endif %}</h1>
 <form method="post">{% csrf_token %}{{ form.as_div }}
 <button class="w-full">{% if signup %}Create account{% else %}Sign in{% endif %}</button></form>
-<div class="text-center mt-5 text-lime-300">{% if signup %}<a href="/login/">Already registered? Sign in</a>{% else %}<a href="/signup/">Create a free account</a>{% endif %}</div>
+<div class="text-center mt-5 text-lime-300">{% if signup %}<a href="/login/">Already registered? Sign in</a>{% else %}<a href="/signup/">Create a free account</a> &middot; <a href="/forgot/">Forgot password?</a>{% endif %}</div>
 </section>
 {% endblock %}

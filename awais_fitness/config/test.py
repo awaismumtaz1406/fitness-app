@@ -3,9 +3,10 @@ import os
 os.environ.update(
     DEBUG="True", SECRET_KEY="test-only", MONGODB_URI="mongodb://localhost"
 )
-from .settings import *  # noqa: F403, E402
 import mongoengine  # noqa: E402
 import mongomock  # noqa: E402
+
+from .settings import *  # noqa: F403, E402
 
 mongoengine.disconnect()
 mongoengine.connect(
