@@ -1,5 +1,10 @@
-Django~=5.2.0
-djangorestframework~=3.16
-mongoengine~=0.29.1
-django-environ~=0.12
-whitenoise~=6.9
+asgiref==3.14.0
+Django==5.2.20
+django-environ==0.14.0
+djangorestframework==3.18.3
+dnspython==2.9.2
+mongoengine==0.29.3
+pymongo==4.20.3
+sqlparse==0.6.1
+whitenoise==6.12.0
+tzdata==2026.6

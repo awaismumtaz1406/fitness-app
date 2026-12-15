@@ -2,38 +2,30 @@
 
 Django web edition. The Tkinter and MySQL prototype remains at repository root. This app starts with an empty MongoDB database. It does not import desktop credentials or health records.
 
-## Try the app without MongoDB
+## Start in Codex on Windows
 
-Install Python 3.12 with the Windows launcher and Node.js 22. In PowerShell from the repository root on feature/django-fitness run
-
-```powershell
-cd awais_fitness
-.\preview.ps1
-```
-
-Open http://127.0.0.1:8000/signup/ and create a fictional account for testing. The script installs dependencies, builds the assets and starts a local server. No .env file is required. The preview uses mongomock in memory. Stop it with Ctrl+C to erase all preview accounts and logs. Preview data never transfers to MongoDB.
-
-If you prefer manual setup, create the virtual environment and build assets as below, skip .env creation, install mongomock==4.3.0 in the virtual environment and run `python manage.py runserver --settings=config.demo --noreload` using that environment.
-
-Try changing your password in Profile, adding two measurements and removing the latest. Log a workout, edit the duration and check the weekly activity totals. Deleting a session recalculates volume and personal records. The signed-in progress summary is available at GET /api/me/progress/.
-
-## Windows setup with persistent MongoDB
-
-Install Python 3.12, Node.js 22 and MongoDB Community Server. Run these commands from the repository root in PowerShell.
+Install Python 3.12 with the Python launcher and Node.js 22 or 24 with npm. From the repository root on the Django branch, run in PowerShell
 
 ```powershell
 cd awais_fitness
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-npm.cmd ci
-npm.cmd run build
-if (!(Test-Path .env)) {
-    $key = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(64))"
-    (Get-Content .env.example) -replace '^SECRET_KEY=$', "SECRET_KEY=$key" | Set-Content -Encoding ascii .env
-}
+py -3.12 bootstrap.py
 ```
 
-For local MongoDB the defaults use localhost port 27017 and database awais_fitness. With authentication, set MONGODB_URI privately in .env and set MONGODB_NAME to the matching database. Keep .env out of version control. Ensure the server is running. Compass alone is a client.
+The setup creates .venv, installs pinned development and runtime dependencies, rebuilds frontend assets from package-lock.json, checks Python dependencies and runs the Django tests in memory. It creates a local .env from .env.example with a unique key only when .env is absent. Keep .env private. If you created it manually, ensure SECRET_KEY is populated. Run the setup again after dependency changes. In Codex or VS Code select `.venv\Scripts\python.exe` as the interpreter.
+
+On Linux or macOS use `python3.12 bootstrap.py` and substitute `.venv/bin/python` for the Windows interpreter below.
+
+## Preview without MongoDB
+
+```powershell
+.\.venv\Scripts\python.exe manage.py runserver --settings=config.demo --noreload
+```
+
+Open http://127.0.0.1:8000/signup/ and use fictional data. Stop with Ctrl+C to clear all preview data. Nothing transfers to MongoDB. The standalone preview.ps1 also installs dependencies and starts the preview without creating .env.
+
+## Connect MongoDB later
+
+Run the following on the computer hosting MongoDB Community Server. A remote Codex workspace has its own localhost. The default URI is `mongodb://localhost:27017/` and the database is `awais_fitness`. Edit MONGODB_URI and MONGODB_NAME in your local .env if needed. Start MongoDB and stop the preview before running these commands.
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py shell -c "from mongoengine.connection import get_db; print(get_db().command('ping'))"
@@ -45,7 +37,6 @@ Open http://127.0.0.1:8000/signup/ and create an account. Save a profile, log a 
 ## Tests
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install mongomock==4.3.0
 .\.venv\Scripts\python.exe manage.py test --settings=config.test
 ```
 

@@ -5,3 +5,6 @@ staticfiles/
 *.sqlite3
 node_modules/
 /static/
+
+.env.*
+!.env.example

@@ -1,0 +1,5 @@
+-r requirements.txt
+mongomock==4.3.0
+packaging==26.4
+pytz==2026.6
+sentinels==1.1.1

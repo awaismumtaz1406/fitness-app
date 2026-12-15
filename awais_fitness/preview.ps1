@@ -5,7 +5,7 @@ if (!(Test-Path .venv\Scripts\python.exe)) {
     if ($LASTEXITCODE) { throw "Install Python 3.12 with the Python launcher." }
 }
 $python = ".\.venv\Scripts\python.exe"
-& $python -m pip install -r requirements.txt mongomock==4.3.0
+& $python -m pip install -r requirements-dev.txt
 if ($LASTEXITCODE) { throw "Dependency installation failed." }
 npm.cmd ci
 if ($LASTEXITCODE) { throw "Install Node.js 22 and check npm connectivity." }
