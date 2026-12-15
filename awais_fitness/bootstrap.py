@@ -8,7 +8,7 @@ import sys
 import venv
 
 ROOT = Path(__file__).resolve().parent
-VENV = ROOT / ".venv"
+VENV = ROOT / (".venv312" if (ROOT / ".venv312").exists() else ".venv")
 PYTHON = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
@@ -41,8 +41,8 @@ def main():
     run(npm, "ci", "--no-audit", "--no-fund")
     run(npm, "run", "build")
     configure()
-    run(PYTHON, "manage.py", "check", "--settings=config.demo")
-    run(PYTHON, "manage.py", "collectstatic", "--noinput", "--settings=config.demo")
+    run(PYTHON, "manage.py", "check")
+    run(PYTHON, "manage.py", "collectstatic", "--noinput")
     run(PYTHON, "manage.py", "test", "--settings=config.test")
     print("Setup complete. MongoDB connectivity has not been tested.")
 

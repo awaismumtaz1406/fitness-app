@@ -3,3 +3,6 @@ mongomock==4.3.0
 packaging==26.4
 pytz==2026.6
 sentinels==1.1.1
+coverage>=7.6,<8
+ruff>=0.11,<1
+playwright>=1.56,<2
