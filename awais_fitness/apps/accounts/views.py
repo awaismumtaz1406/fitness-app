@@ -47,3 +47,29 @@ def access(request, signup=False):
         login(request, user)
         return redirect("/")
     return render(request, "access.html", {"form": form, "signup": signup})
+
+
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash
+from django.contrib import messages
+
+
+@login_required
+def password(request):
+    form = PasswordChangeForm(
+        request.user, request.POST if request.method == "POST" else None
+    )
+    if form.is_valid():
+        previous = request.user.password
+        user = form.save(commit=False)
+        if Account.objects(pk=user.pk, password_hash=previous).update_one(
+            set__password_hash=user.password
+        ):
+            update_session_auth_hash(request, user)
+            messages.success(request, "Password changed.")
+            return redirect("/profile/")
+        form.add_error(None, "Sign in again and retry.")
+    return render(
+        request, "edit.html", dict(form=form, title="Change password", back="/profile/")
+    )

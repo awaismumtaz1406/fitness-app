@@ -2,7 +2,22 @@
 
 Django web edition. The Tkinter and MySQL prototype remains at repository root. This app starts with an empty MongoDB database. It does not import desktop credentials or health records.
 
-## Windows setup
+## Try the app without MongoDB
+
+Install Python 3.12 with the Windows launcher and Node.js 22. In PowerShell from the repository root on feature/django-fitness run
+
+```powershell
+cd awais_fitness
+.\preview.ps1
+```
+
+Open http://127.0.0.1:8000/signup/ and create a fictional account for testing. The script installs dependencies, builds the assets and starts a local server. No .env file is required. The preview uses mongomock in memory. Stop it with Ctrl+C to erase all preview accounts and logs. Preview data never transfers to MongoDB.
+
+If you prefer manual setup, create the virtual environment and build assets as below, skip .env creation, install mongomock==4.3.0 in the virtual environment and run `python manage.py runserver --settings=config.demo --noreload` using that environment.
+
+Try changing your password in Profile, adding two measurements and removing the latest. Log a workout, edit the duration and check the weekly activity totals. Deleting a session recalculates volume and personal records. The signed-in progress summary is available at GET /api/me/progress/.
+
+## Windows setup with persistent MongoDB
 
 Install Python 3.12, Node.js 22 and MongoDB Community Server. Run these commands from the repository root in PowerShell.
 

@@ -23,3 +23,14 @@
  th,td{@apply text-left p-3 border-b border-white/10;}
  [x-cloak]{display:none!important}
 }
+nav a[aria-current]{color:#bef264;text-decoration:underline;text-underline-offset:7px}
+.week{background:linear-gradient(105deg,#283624,#1a1f1c 70%)}
+@media(max-width:640px){
+ header nav{order:3;width:100%;gap:5px;font-size:14px}
+ header{margin-bottom:1.5rem}
+ header button.quiet{padding:8px 12px}
+ article strong{font-size:1.4rem}
+ article{padding:14px;overflow-wrap:anywhere}
+ .week{padding:12px}
+ .week .rounded-full{max-width:100%}
+}

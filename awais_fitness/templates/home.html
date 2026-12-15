@@ -3,11 +3,17 @@
 <small class="uppercase tracking-widest text-lime-300">{{ user.username }} &nbsp; / &nbsp; {% now "D, j M Y" %}</small>
 <div class="row mt-2"><h1>{{ page }}</h1>{% if page == 'Overview' %}<a class="cta mb-5" href="/workouts/">+ Log workout</a>{% endif %}</div>
 {% if page == 'Profile' %}
-<section><h2>Body metrics</h2>
+<section><div class="row mb-4"><h2>Body metrics</h2><a class="text-lime-300" href="/password/">Change password →</a></div>
 <form method="post" id="metrics">{% csrf_token %}<div class="grid sm:grid-cols-2 gap-5">{{ form.as_div }}</div>
 <output class="block mb-4 text-lime-300" id="preview" aria-live="polite"></output>
 <button>Calculate &amp; save</button></form>
 <small>Adult estimates only. Each save adds a new entry to your weight chart.</small></section>
+{% if measurements %}
+<section><h2>Measurement history</h2>
+<div class="overflow-auto"><table class="w-full whitespace-nowrap"><thead><tr><th>Saved</th><th>Weight</th><th>BMI</th><th>Target</th><th>Action</th></tr></thead>
+<tbody>{% for m in measurements %}<tr><td>{{ m.recorded_at|date:"j M Y, H:i" }}</td><td>{{ m.weight_kg }} kg</td><td>{{ m.bmi }}</td><td>{{ m.profile.calories }} kcal</td>
+<td><form method="post" action="/measurements/{{ m.pk }}/delete/" onsubmit="return confirm('Remove this measurement? Your newest remaining entry will set your targets.')">{% csrf_token %}<button class="quiet">Remove</button></form></td></tr>{% endfor %}</tbody></table></div></section>
+{% endif %}
 <script>
 const form=document.querySelector('#metrics'),out=document.querySelector('#preview');
 let timer,version=0;
@@ -32,6 +38,12 @@ form.addEventListener('input',preview);preview();
 {% else %}
 {% if not p %}<section><h2>Set your first weight and goal</h2><p class="text-stone-400 mb-5">Add your measurements to calculate energy and meal targets.</p><a href="/profile/" class="cta">Set up profile</a></section>{% endif %}
 {% if page == 'Overview' %}
+<section class="week grid items-center md:grid-cols-2 gap-6">
+<div><small class="uppercase tracking-widest">This week</small>
+<h2 class="mt-2 mb-0 text-2xl">{{ weekly_sessions }} session{{ weekly_sessions|pluralize }} · {{ weekly_minutes }} min</h2></div>
+<div class="grid grid-cols-7 gap-1 text-center">{% for label,count in days %}
+<div><small>{{ label }}</small><div class="mx-auto mt-2 w-9 h-9 grid place-items-center rounded-full {% if count %}bg-lime-300 text-black font-bold{% else %}border border-white/20 text-stone-400{% endif %}">{{ count|default:"·" }}</div></div>
+{% endfor %}</div></section>
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
 <article><small>Current weight</small><strong>{{ p.weight_kg|default:'–' }} kg</strong></article>
 <article><small>Goal weight</small><strong>{{ p.goal_weight_kg|default:'–' }} kg</strong></article>

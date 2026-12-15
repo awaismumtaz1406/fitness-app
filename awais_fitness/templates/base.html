@@ -7,10 +7,12 @@
 <script defer src="{% static 'chart.js' %}"></script>
 <script defer src="{% static 'alpine.js' %}"></script>
 </head><body><main>
+{% if demo %}<p class="text-center py-2 text-xs text-lime-300 bg-lime-300/10">Local preview · Temporary data clears when the server stops</p>{% endif %}
 <header><a href="/" class="font-black tracking-tight text-xl italic"><span class="text-lime-300">///</span> AWAIS FITNESS</a>
 {% if user.is_authenticated %}
-<nav><a href="/">Overview</a><a href="/workouts/">Workouts</a><a href="/nutrition/">Nutrition</a><a href="/profile/">Profile</a></nav>
+<nav><a href="/" {% if page == "Overview" %}aria-current="page"{% endif %}>Overview</a><a href="/workouts/" {% if page == "Workouts" %}aria-current="page"{% endif %}>Workouts</a><a href="/nutrition/" {% if page == "Nutrition" %}aria-current="page"{% endif %}>Nutrition</a><a href="/profile/" {% if page == "Profile" %}aria-current="page"{% endif %}>Profile</a></nav>
 <form action="/logout/" method="post">{% csrf_token %}<button class="quiet">Sign out</button></form>
 {% endif %}</header>
+{% for message in messages %}<p role="status" class="mb-5 text-lime-300">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main></body></html>

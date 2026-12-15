@@ -51,7 +51,7 @@ class Session(forms.Form):
     notes = forms.CharField(max_length=500, required=False)
 
 
-def record(uid, session, rows):
+def record(uid, session, rows, existing=None):
     items = library(uid)
     exercises = []
     for row in rows:
@@ -68,9 +68,12 @@ def record(uid, session, rows):
             for _ in range(row["sets"])
         ]
         exercises.append(dict(name=name, muscle_group=group, sets=sets))
-    Workout(
-        user_id=uid, workout_title=rows[0]["group"], exercises=exercises, **session
-    ).save()
+    fields = dict(workout_title=rows[0]["group"], exercises=exercises, **session)
+    if existing:
+        return Workout.objects(user_id=uid, pk=existing.pk).update_one(
+            **{"set__" + k: v for k, v in fields.items()}
+        )
+    return Workout(user_id=uid, **fields).save()
 
 
 def stats(uid):
@@ -79,8 +82,16 @@ def stats(uid):
     weeks = set()
     best = {}
     strength = {}
+    today = timezone.localdate()
+    monday = today.toordinal() - today.weekday()
+    days = [0] * 7
+    minutes = 0
     for log in Workout.objects(user_id=uid).order_by("date", "id"):
         date = timezone.localtime(log.date).date()
+        offset = date.toordinal() - monday
+        if 0 <= offset < 7:
+            days[offset] += 1
+            minutes += log.duration_mins
         weeks.add(date.toordinal() - date.weekday())
         for ex in log.exercises:
             name = ex["name"]
@@ -94,6 +105,7 @@ def stats(uid):
             history.append(
                 dict(
                     date=date,
+                    session_id=str(log.pk),
                     name=name,
                     group=ex["muscle_group"],
                     sets=len(sets),
@@ -114,5 +126,11 @@ def stats(uid):
         streak += 1
         week -= 7
     return dict(
-        history=history[::-1], volume=round(volume, 1), streak=streak, strength=strength
+        history=history[::-1],
+        weekly_sessions=sum(days),
+        weekly_minutes=minutes,
+        days=list(zip(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], days)),
+        volume=round(volume, 1),
+        streak=streak,
+        strength=strength,
     )

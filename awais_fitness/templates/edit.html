@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block body %}
+<a href="{{ back }}" class="text-lime-300">← Back</a>
+<section class="max-w-3xl mx-auto">
+<h1>{{ title }}</h1>
+<form method="post">{% csrf_token %}
+{{ form.as_div }}
+{% if entries %}
+{{ entries.management_form }}{{ entries.non_form_errors }}
+{% for row in entries %}
+<fieldset class="grid sm:grid-cols-2 gap-3 mb-6 border-t border-white/10 pt-3">
+<legend class="text-lime-300">Exercise {{ forloop.counter }}</legend>
+{{ row.as_div }}
+</fieldset>
+{% endfor %}
+{% endif %}
+<button>Save changes</button>
+</form>
+{% if entries %}
+<form method="post" class="mt-6" onsubmit="return confirm('Delete this entire workout? This cannot be undone.')">
+{% csrf_token %}<button class="quiet" name="delete" value="yes">Delete session</button>
+</form>
+{% endif %}
+</section>
+{% endblock %}

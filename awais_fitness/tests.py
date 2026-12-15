@@ -113,3 +113,87 @@ class Fitness(SimpleTestCase):
         )
         self.client.post("/profile/", self.details)
         self.assertNotContains(self.client.get("/nutrition/"), "Undo")
+
+    def test_edit_and_remove(self):
+        self.log(20)
+        key = Workout.objects.first().pk
+        url = f"/workouts/{key}/"
+        self.assertContains(self.client.get(url), "Custom press")
+        data = {
+            "form-TOTAL_FORMS": 1,
+            "form-INITIAL_FORMS": 1,
+            "duration_mins": 30,
+            "notes": "revised",
+        }
+        data.update(
+            {
+                "form-0-" + k: v
+                for k, v in dict(
+                    group="Chest",
+                    exercise="Custom press",
+                    sets=2,
+                    reps=10,
+                    weight_kg=25,
+                    rest_seconds=60,
+                ).items()
+            }
+        )
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        info = self.client.get("/api/me/progress/").json()
+        self.assertEqual(
+            (info["volume"], info["weekly_minutes"], info["weekly_sessions"]),
+            (500, 30, 1),
+        )
+        self.client.post(url, {"delete": "yes"})
+        self.assertEqual(self.client.get("/").context["volume"], 0)
+
+    def test_restore_target(self):
+        self.client.post("/profile/", self.details)
+        self.client.post("/profile/", dict(self.details, weight_kg=75))
+        key = Snapshot.objects(weight_kg=75).first().pk
+        url = f"/measurements/{key}/delete/"
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.client.post(url)
+        self.assertEqual(Profile.objects.first().targets["weight_kg"], 80)
+        self.assertEqual(len(self.client.get("/").context["weights"]), 1)
+
+    def test_foreign_edits(self):
+        self.log(45)
+        self.client.post("/profile/", self.details)
+        session = Workout.objects.first().pk
+        measurement = Snapshot.objects.first().pk
+        self.client.post("/logout/")
+        self.signup("bravo")
+        self.assertEqual(
+            self.client.post(f"/workouts/{session}/", {"delete": "yes"}).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(f"/measurements/{measurement}/delete/").status_code, 404
+        )
+        self.assertEqual(self.client.get("/api/me/progress/").json()["history"], [])
+        self.assertEqual((Workout.objects.count(), Snapshot.objects.count()), (1, 1))
+
+    def test_password_change(self):
+        new = "UpdatedSecret!380"
+        self.assertEqual(
+            self.client.post(
+                "/password/",
+                dict(old_password=self.password, new_password1=new, new_password2=new),
+            ).status_code,
+            302,
+        )
+        self.assertContains(self.client.get("/profile/"), "Password changed")
+        self.client.post("/logout/")
+        self.assertEqual(
+            self.client.post(
+                "/login/", dict(username="alpha", password=self.password)
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/login/", dict(username="alpha", password=new)
+            ).status_code,
+            302,
+        )
