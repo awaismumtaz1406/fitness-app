@@ -1,0 +1,5 @@
+Django~=5.2.0
+djangorestframework~=3.16
+mongoengine~=0.29.1
+django-environ~=0.12
+whitenoise~=6.9

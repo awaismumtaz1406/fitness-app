@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block body %}
+<small class="uppercase tracking-widest text-lime-300">{{ user.username }} &nbsp; / &nbsp; {% now "D, j M Y" %}</small>
+<div class="row mt-2"><h1>{{ page }}</h1>{% if page == 'Overview' %}<a class="cta mb-5" href="/workouts/">+ Log workout</a>{% endif %}</div>
+{% if page == 'Profile' %}
+<section><h2>Body metrics</h2>
+<form method="post" id="metrics">{% csrf_token %}<div class="grid sm:grid-cols-2 gap-5">{{ form.as_div }}</div>
+<output class="block mb-4 text-lime-300" id="preview" aria-live="polite"></output>
+<button>Calculate &amp; save</button></form>
+<small>Adult estimates only. Each save adds a new entry to your weight chart.</small></section>
+<script>
+const form=document.querySelector('#metrics'),out=document.querySelector('#preview');
+let timer,version=0;
+function preview(){
+ const id=++version;
+ clearTimeout(timer);
+ out.textContent='';
+ if(!form.matches(':valid'))return;
+ timer=setTimeout(async()=>{
+  try{
+   const res=await fetch('/api/me/preview/',{method:'POST',body:new FormData(form)});
+   if(!res.ok)return;
+   const data=await res.json();
+   if(id===version)out.textContent='BMI '+data.bmi+' · TDEE '+data.tdee+' · Target '+data.calories+' kcal/day';
+  }catch{if(id===version)out.textContent='Preview unavailable';}
+ },250);
+}
+form.addEventListener('input',preview);preview();
+</script>
+{% elif page == 'Workouts' %}
+{% include 'workout.html' %}
+{% else %}
+{% if not p %}<section><h2>Set your first weight and goal</h2><p class="text-stone-400 mb-5">Add your measurements to calculate energy and meal targets.</p><a href="/profile/" class="cta">Set up profile</a></section>{% endif %}
+{% if page == 'Overview' %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+<article><small>Current weight</small><strong>{{ p.weight_kg|default:'–' }} kg</strong></article>
+<article><small>Goal weight</small><strong>{{ p.goal_weight_kg|default:'–' }} kg</strong></article>
+<article><small>Active weeks in a row</small><strong class="text-lime-300">{{ streak }}</strong></article>
+<article><small>Lifetime volume</small><strong>{{ volume }} kg</strong></article></div>
+<div class="grid md:grid-cols-3 gap-5">
+<section class="md:col-span-2 min-w-0"><div class="row"><h2>Progress · kg</h2>
+<select class="w-auto max-w-full" id="metric" aria-label="Progress metric"><option>Body weight</option>{% for name in strength %}<option>{{ name }}</option>{% endfor %}</select></div>
+<div class="h-64 mt-5"><canvas id="plot"></canvas><p id="empty">Save a measurement to see your trend.</p></div></section>
+<section><h2>Daily targets</h2>{% if p %}<strong class="text-lime-300">{{ p.calories }} kcal</strong>
+{% for key,val in p.macros.items %}<div class="row py-3 border-b border-white/10"><span>{{ key|capfirst }}</span>{{ val }} g</div>{% endfor %}
+<p class="mt-4 text-stone-400">BMI {{ p.bmi }} · BMR {{ p.bmr }}<br>TDEE {{ p.tdee }} kcal/day</p>
+<a class="text-lime-300" href="/nutrition/">See meal plan →</a>{% else %}Complete your profile to start.{% endif %}</section></div>
+{{ weights|json_script:"weights" }}{{ strength|json_script:"strength" }}
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const series=[JSON.parse(document.querySelector('#weights').textContent),...Object.values(JSON.parse(document.querySelector('#strength').textContent))];
+ const metric=document.querySelector('#metric'),canvas=document.querySelector('#plot');
+ let chart;
+ function draw(){
+  chart?.destroy();
+  const rows=series[metric.selectedIndex];
+  canvas.hidden=!rows.length;
+  document.querySelector('#empty').hidden=!!rows.length;
+  if(rows.length) chart=new Chart(canvas,{type:'line',data:{labels:rows.map(x=>x[0]),datasets:[{label:'kg',data:rows.map(x=>x[1]),borderColor:'#bef264',backgroundColor:'#bef26418',fill:true,tension:.2}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+ }
+ metric.onchange=draw;draw();
+});
+</script>
+{% elif p %}
+<h2>{{ p.goal|capfirst }} · {{ completed.kcal }} / {{ p.calories }} kcal</h2>
+<p>Protein {{ completed.protein }}/{{ p.macros.protein }} g · Carbs {{ completed.carbs }}/{{ p.macros.carbs }} g · Fats {{ completed.fats }}/{{ p.macros.fats }} g</p>
+<small>These are budgeted targets for each meal. Actual nutrition depends on portions.</small>
+{% for meal in meals %}<section class="row"><div><h2>{{ meal.name }}</h2>
+<small>{{ meal.kcal }} kcal · {{ meal.protein }} g protein · {{ meal.carbs }} g carbs · {{ meal.fats }} g fat</small></div>
+<form method="post">{% csrf_token %}<button name="meal" value="{{ forloop.counter0 }}" {% if meal.done %}class="quiet"{% endif %}>{% if meal.done %}✓ Done · Undo{% else %}Mark complete{% endif %}</button></form></section>{% endfor %}
+{% endif %}
+{% endif %}
+{% endblock %}

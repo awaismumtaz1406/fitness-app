@@ -1,0 +1,16 @@
+{% load static %}
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Awais Fitness | {{ page|default:"Account" }}</title>
+<link rel="stylesheet" href="{% static 'app.css' %}">
+<script defer src="{% static 'chart.js' %}"></script>
+<script defer src="{% static 'alpine.js' %}"></script>
+</head><body><main>
+<header><a href="/" class="font-black tracking-tight text-xl italic"><span class="text-lime-300">///</span> AWAIS FITNESS</a>
+{% if user.is_authenticated %}
+<nav><a href="/">Overview</a><a href="/workouts/">Workouts</a><a href="/nutrition/">Nutrition</a><a href="/profile/">Profile</a></nav>
+<form action="/logout/" method="post">{% csrf_token %}<button class="quiet">Sign out</button></form>
+{% endif %}</header>
+{% block body %}{% endblock %}
+</main></body></html>

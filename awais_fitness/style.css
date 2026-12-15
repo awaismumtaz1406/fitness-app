@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+ body{@apply bg-[#101311] text-stone-100 antialiased;}
+ main{@apply mx-auto max-w-6xl px-5 pb-16;}
+ header,nav,.row{@apply flex items-center justify-between gap-4 flex-wrap;}
+ header{@apply py-6 mb-9 border-b border-white/10;}
+ nav a{@apply text-stone-400 hover:text-lime-300;}
+ button,.cta{@apply bg-lime-300 text-black rounded-xl px-5 py-3 font-bold hover:bg-lime-200 inline-block;}
+ .quiet{@apply bg-white/5 text-stone-200 hover:bg-white/10;}
+ section,article{@apply rounded-2xl bg-[#1a1f1c] border border-white/10 p-5;}
+ section{@apply my-5;}
+ h1{@apply text-4xl md:text-5xl font-bold tracking-tight mb-6;}
+ h2{@apply text-xl font-semibold mb-4;}
+ small,label,th{@apply text-sm text-stone-400;}
+ strong{@apply text-3xl block mt-2 tracking-tight;}
+ input,select{@apply w-full rounded-lg p-3 mt-1 text-white bg-black/30 border border-white/15 focus:outline-lime-300;}
+ option{@apply bg-stone-900;}
+ form>div{@apply mb-4;}
+ .helptext{@apply text-xs text-stone-400 mt-1 block;}
+ .errorlist,.error{@apply text-rose-300;}
+ th,td{@apply text-left p-3 border-b border-white/10;}
+ [x-cloak]{display:none!important}
+}

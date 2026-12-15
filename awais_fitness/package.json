@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"build":"node vendor.cjs && tailwindcss -i style.css -o static/app.css --content ./templates/*.html --minify"},"dependencies":{"tailwindcss":"3.4.17","alpinejs":"3.14.9","chart.js":"4.4.9"}}

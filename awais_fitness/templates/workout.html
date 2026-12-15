@@ -1,0 +1,51 @@
+{{ library|json_script:"library" }}
+<section x-data="{lib:JSON.parse(document.getElementById('library').textContent),day:'Chest',count:1}">
+<h2>Training session</h2>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<div class="flex flex-wrap gap-2 mb-6">
+{% for day in library %}<button :class="day==='{{ day }}'?'':'quiet'" @click="day='{{ day }}'">{{ forloop.counter }} · {{ day }}</button>{% endfor %}
+</div>
+<form method="post" id="logger">{% csrf_token %}
+<input type="hidden" name="form-TOTAL_FORMS" :value="count"><input type="hidden" name="form-INITIAL_FORMS" value="0">
+<datalist id="moves"><template x-for="move in lib[day]"><option :value="move"></option></template></datalist>
+<p class="text-stone-400" x-text="lib[day].join(' · ')"></p>
+<template x-for="i in count" :key="day+i">
+<div class="grid grid-cols-2 lg:grid-cols-8 gap-3 mt-4" x-data="{prefix:'form-'+(i-1)+'-'}">
+<input type="hidden" :name="prefix+'group'" :value="day">
+<label class="col-span-2 lg:col-span-3">Exercise or custom name<input list="moves" :name="prefix+'exercise'" maxlength="64" required></label>
+<label>Sets<input :name="prefix+'sets'" type="number" min="1" max="50" value="3" required></label>
+<label>Reps<input :name="prefix+'reps'" type="number" min="1" max="1000" value="10" required></label>
+<label>Load (kg)<input :name="prefix+'weight_kg'" type="number" min="0" max="1000" step="any" value="0" required></label>
+<label>Rest (s)<input :name="prefix+'rest_seconds'" type="number" min="0" max="1800" value="60" required></label>
+<label>RPE<input :name="prefix+'rpe'" type="number" min="1" max="10"></label>
+</div></template>
+<button class="quiet" type="button" @click="count++" x-show="count<20">+ Exercise</button>
+<button class="quiet" type="button" @click="count--" x-show="count>1">Remove last</button>
+<div class="grid sm:grid-cols-3 gap-4 mt-5"><label>Minutes<input type="number" min="1" max="600" name="duration_mins" required></label>
+<label class="sm:col-span-2">Notes<input name="notes" maxlength="500"></label></div>
+<button>Save workout</button></form></section>
+<section id="history" x-data="{query:''}"><h2>Session history</h2>
+<input placeholder="Filter by exercise, group or date" aria-label="Filter history" x-model="query">
+<div class="overflow-auto"><table class="w-full whitespace-nowrap"><thead><tr><th>Date</th><th>Exercise</th><th>Sets × reps</th><th>Load</th><th>Rest</th><th>Session</th></tr></thead>
+<tbody>{% for item in history %}<tr x-show="$el.textContent.toLowerCase().includes(query.toLowerCase())"><td>{{ item.date|date:'Y-m-d' }}</td><td>{{ item.group }} / {{ item.name }} {% if item.pr %}<span class="text-lime-300">New PR</span>{% endif %}</td><td>{{ item.sets }} × {{ item.reps }}</td><td>{{ item.weight }} kg</td><td>{{ item.rest }}s</td><td>{{ item.minutes }} min · {{ item.notes }}</td></tr>{% empty %}<tr><td colspan="6">Your first workout will appear here.</td></tr>{% endfor %}</tbody></table></div></section>
+<script>
+const logger=document.querySelector('#logger');
+logger.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const submit=logger.querySelector('button:not([type])');
+ submit.disabled=true;
+ try{
+  const response=await fetch(location.pathname,{method:'POST',body:new FormData(logger)});
+  const page=new DOMParser().parseFromString(await response.text(),'text/html');
+  if(!response.ok||!response.redirected||!page.querySelector('#history')){
+   alert(page.querySelector('.error')?.textContent || 'Check your session and history before retrying.');
+   return;
+  }
+  document.querySelector('#history').replaceWith(page.querySelector('#history'));
+  Alpine.$data(logger).lib=JSON.parse(page.querySelector('#library').textContent);
+  Alpine.$data(logger).count=1; logger.querySelectorAll("input:not([type=hidden])").forEach(field=>field.value=field.defaultValue);
+  document.querySelector('#history').scrollIntoView({behavior:'smooth'});
+ }catch{alert('Could not confirm the save. Check history before retrying.');}
+ finally{submit.disabled=false;}
+});
+</script>
