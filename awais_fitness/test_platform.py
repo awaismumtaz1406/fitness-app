@@ -69,7 +69,7 @@ class Platform(SimpleTestCase):
             302,
         )
         self.assertEqual(self.client.get(link).status_code, 404)
-        for i in range(11):
+        for _i in range(11):
             response = self.client.post(
                 "/login/", dict(username="wrong", password="wrong")
             )
@@ -247,3 +247,109 @@ class Platform(SimpleTestCase):
             for error in (TimeoutError(), RuntimeError()):
                 generate.side_effect = error
                 self.assertEqual(send(question).status_code, 503)
+
+    def test_chart_window_and_meal_dates(self):
+        yesterday = str(timezone.localdate() - timedelta(days=1))
+        self.api(
+            "nutrition",
+            dict(
+                meal_type="Lunch", meal_name="Dal", calories=300, date_logged=yesterday
+            ),
+            status=201,
+        )
+        self.api(
+            "workouts",
+            dict(duration_mins=10, exercises=[dict(exercise="Run")]),
+            status=201,
+        )
+        for route in ["nutrition", "workouts", "progress"]:
+            url = "/api/me/" + route + "/"
+            self.assertEqual(self.client.get(url, {"start": "abc"}).status_code, 400)
+            data = self.client.get(url, {"start": yesterday, "end": yesterday}).json()
+            if route == "progress":
+                self.assertEqual(data["history"], [])
+                self.assertEqual(data["daily"][0]["calories"], 300)
+            else:
+                self.assertEqual(len(data["results"]), int(route == "nutrition"))
+        self.assertEqual(self.api("dashboard", method="get")["today"]["consumed"], 0)
+
+    def test_context_isolation_and_consent(self):
+        from unittest.mock import patch
+
+        self.api("profile", dict(self.details, full_name="Private Name"), "patch")
+        for i in range(6):
+            self.api(
+                "workouts",
+                dict(
+                    duration_mins=i + 1,
+                    notes="Private notes",
+                    exercises=[dict(exercise="name@example.com")],
+                ),
+                status=201,
+            )
+        endpoint = "/ai/api/chat/"
+        with (
+            self.settings(GEMINI_API_KEY="dummy", GEMINI_MODEL="mock"),
+            patch("apps.ai_coach.views.generate", return_value="answer") as generate,
+        ):
+
+            def send():
+                return self.client.post(
+                    endpoint,
+                    dict(message="Progress", consent=True),
+                    content_type="application/json",
+                )
+
+            self.assertEqual(send().status_code, 200)
+            context = generate.call_args.args[1]
+            self.assertEqual(
+                [w["duration_mins"] for w in context["workouts"]], [6, 5, 4, 3, 2]
+            )
+            for private in [
+                "Private",
+                "@",
+                "password",
+                "dummy",
+                self.credentials["username"],
+            ]:
+                self.assertNotIn(private, str(context))
+            self.client.post("/logout/")
+            self.client.post(
+                "/signup/",
+                dict(self.credentials, username="second", email="second@example.com"),
+            )
+            self.assertEqual(send().status_code, 200)
+            self.assertEqual(generate.call_args.args[1]["workouts"], [])
+            for _ in range(10):
+                response = send()
+            self.assertEqual(response.status_code, 429)
+
+    def test_api_ownership_and_csrf(self):
+        self.api("profile", self.details, "patch")
+        ids = {
+            "measurements": str(Snapshot.objects.first().pk),
+            "workouts": self.api(
+                "workouts",
+                dict(duration_mins=15, exercises=[dict(exercise="Jog")]),
+                status=201,
+            )["id"],
+            "nutrition": self.api(
+                "nutrition",
+                dict(meal_name="Dal", meal_type="Dinner", calories=420),
+                status=201,
+            )["id"],
+        }
+        strict = Client(enforce_csrf_checks=True)
+        strict.cookies = self.client.cookies.copy()
+        self.assertEqual(strict.post("/api/me/water/reset/").status_code, 403)
+        self.assertEqual(strict.post("/ai/api/chat/").status_code, 403)
+        self.client.post("/logout/")
+        self.client.post(
+            "/signup/",
+            dict(self.credentials, username="second", email="second@example.com"),
+        )
+        for route, key in ids.items():
+            for method in ("get", "patch", "delete"):
+                self.api(route + "/" + key, {}, method, 404)
+        self.api("profile", dict(user_id=1), "patch", 400)
+        self.api("water/increment", dict(user_id=1), status=400)
