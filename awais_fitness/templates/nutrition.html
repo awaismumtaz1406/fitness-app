@@ -1,0 +1,15 @@
+<section><small class="eyebrow">Today · logged food</small><strong>{{ today.consumed }} / {{ p.calories|default:"—" }} kcal</strong>
+<p class="my-3">{{ today.remaining|default_if_none:"—" }} kcal remaining</p>
+<p>Protein {{ today.macros.protein_g }}/{{ p.macros.protein|default:"—" }} g · Carbs {{ today.macros.carbs_g }}/{{ p.macros.carbs|default:"—" }} g · Fats {{ today.macros.fats_g }}/{{ p.macros.fats|default:"—" }} g</p>
+<small>Totals use your entries. Missing macros are excluded.</small></section>
+<section><h2 id="meal-title">Log a meal</h2>
+<form data-api="/api/me/nutrition/" id="meal"><div class="fields">{{ mealform.as_div }}</div>
+<button>Save meal</button> <button type="reset" class="quiet" hidden>Cancel edit</button><output></output></form></section>
+<section><h2>Meal history</h2>{% include 'filters.html' %}
+{{ logs.results|json_script:"meal-data" }}
+{% for m in logs.results %}<div class="line"><div><small>{{ m.date_logged|date:"Y-m-d" }} · {{ m.meal_type }}</small><h3>{{ m.meal_name }} · {{ m.calories }} kcal</h3><small>{{ m.serving_size }} {{ m.notes }}</small></div>
+<div><button class="quiet" data-edit="{{ forloop.counter0 }}">Edit</button> <button class="quiet" data-remove="/api/me/nutrition/{{ m.id }}/">Delete</button></div></div>{% empty %}No meals found.{% endfor %}</section>
+<section><h2>Last seven days · {{ week_kcal }} kcal</h2>{% for d in week %}<div class="line">{{ d.date }} <b>{% if d.meals %}{{ d.calories }} kcal{% else %}No entries{% endif %}</b></div>{% endfor %}</section>
+{% if p %}<section><h2>Meal ideas</h2><small>Estimated budgets only. Checking a suggestion does not log food.</small>
+{% for meal in meals %}<div class="line"><div><h3>{{ meal.name }}</h3><small>{{ meal.kcal }} kcal · {{ meal.protein }} g protein · {{ meal.carbs }} g carbs · {{ meal.fats }} g fat</small></div>
+<form method="post">{% csrf_token %}<button class="quiet" name="meal" value="{{ forloop.counter0 }}">{% if meal.done %}Undo{% else %}Check off{% endif %}</button></form></div>{% endfor %}</section>{% endif %}

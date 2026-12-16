@@ -122,7 +122,9 @@ def stats(uid, selected=None, start=None, end=None):
         history=history[::-1],
         weekly_sessions=sum(days),
         weekly_minutes=minutes,
-        days=list(zip(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], days)),
+        days=list(
+            zip(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], days, strict=False)
+        ),
         weekly_volume=round(weekly, 2),
         volume=round(volume, 2),
         streak=streak,

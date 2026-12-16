@@ -147,6 +147,8 @@ mongoengine.connect(
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-2.5-flash")
 WATER_TARGET_ML = env.int("WATER_TARGET_ML", default=2500)
+if not 250 <= WATER_TARGET_ML <= 10000:
+    raise ValueError("WATER_TARGET_ML must be between 250 and 10000")
 EMAIL_BACKEND = env(
     "EMAIL_BACKEND",
     default="django.core.mail.backends.console.EmailBackend"

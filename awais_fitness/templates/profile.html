@@ -1,0 +1,31 @@
+<section><div class="row mb-4"><h2>Body metrics</h2><a class="text-lime-300" href="/password/">Change password →</a></div>
+<form method="post" id="metrics">{% csrf_token %}<div class="grid sm:grid-cols-2 gap-5">{{ form.as_div }}</div>
+<output class="block mb-4 text-lime-300" id="preview" aria-live="polite"></output>
+<button>Calculate &amp; save</button></form>
+<small>Adult estimates only. Changing your weight, height or sex adds a measurement.</small></section>
+{% if measurements %}
+<section><h2>Measurement history</h2>
+<form class="flex flex-wrap gap-2 items-end" data-api="/api/me/measurements/"><label>Weight (kg)<input name="weight_kg" type="number" min="30" max="400" step="any" required></label><button>Add measurement</button><output></output></form>
+<div class="overflow-auto"><table class="w-full whitespace-nowrap"><thead><tr><th>Saved</th><th>Weight</th><th>BMI</th><th>Target</th><th>Action</th></tr></thead>
+<tbody>{% for m in measurements %}<tr><td>{{ m.recorded_at|date:"j M Y, H:i" }}</td><td><form class="flex gap-2" data-api="/api/me/measurements/{{ m.pk }}/" data-method="PATCH"><input aria-label="Correct weight in kg" name="weight_kg" class="w-24" type="number" min="30" max="400" step="any" required value="{{ m.weight_kg }}"><button class="quiet">Correct</button><output></output></form></td><td>{{ m.bmi }}</td><td>{{ m.profile.calories }} kcal</td>
+<td><form method="post" action="/measurements/{{ m.pk }}/delete/" onsubmit="return confirm('Remove this measurement? Your newest remaining entry will set your targets.')">{% csrf_token %}<button class="quiet">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>{% include "pages.html" with rows=measurements %}</section>
+{% endif %}
+<script type="module">
+const form=document.querySelector('#metrics'),out=document.querySelector('#preview');
+let timer,version=0;
+function preview(){
+ const id=++version;
+ clearTimeout(timer);
+ out.textContent='';
+ if(!form.matches(':valid'))return;
+ timer=setTimeout(async()=>{
+  try{
+   const res=await fetch('/api/me/preview/',{method:'POST',body:new FormData(form)});
+   if(!res.ok)return;
+   const data=await res.json();
+   if(id===version)out.textContent='BMI '+data.bmi+' · TDEE '+data.tdee+' · Target '+data.calories+' kcal/day';
+  }catch{if(id===version)out.textContent='Preview unavailable';}
+ },250);
+}
+form.addEventListener('input',preview);preview();
+</script>

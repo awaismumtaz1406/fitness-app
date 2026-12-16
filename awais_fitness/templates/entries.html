@@ -1,0 +1,6 @@
+{{ library|json_script:"library" }}
+{{ entries.management_form }}{{ entries.non_form_errors }}
+<p class="my-4 text-stone-400">Choose a movement or enter your own. Repeat a row for sets with different loads. Leave lifting fields blank for cardio.</p>
+<div id="entries">{% for row in entries %}<fieldset class="fields"><legend>Exercise {{ forloop.counter }}</legend>{{ row.as_div }}<button type="button" class="quiet remove">Remove exercise</button></fieldset>{% endfor %}</div>
+<template id="blank"><fieldset class="fields"><legend>Exercise</legend>{{ entries.empty_form.as_div }}<button type="button" class="quiet remove">Remove exercise</button></fieldset></template>
+<button type="button" id="add" class="quiet mb-3">+ Exercise or set</button>

@@ -1,85 +1,36 @@
 {% extends 'base.html' %}
 {% block body %}
-<small class="uppercase tracking-widest text-lime-300">{{ user.username }} &nbsp; / &nbsp; {% now "D, j M Y" %}</small>
-<div class="row mt-2"><h1>{{ page }}</h1>{% if page == 'Overview' %}<a class="cta mb-5" href="/workouts/">+ Log workout</a>{% endif %}</div>
-{% if page == 'Profile' %}
-<section><div class="row mb-4"><h2>Body metrics</h2><a class="text-lime-300" href="/password/">Change password →</a></div>
-<form method="post" id="metrics">{% csrf_token %}<div class="grid sm:grid-cols-2 gap-5">{{ form.as_div }}</div>
-<output class="block mb-4 text-lime-300" id="preview" aria-live="polite"></output>
-<button>Calculate &amp; save</button></form>
-<small>Adult estimates only. Each save adds a new entry to your weight chart.</small></section>
-{% if measurements %}
-<section><h2>Measurement history</h2>
-<div class="overflow-auto"><table class="w-full whitespace-nowrap"><thead><tr><th>Saved</th><th>Weight</th><th>BMI</th><th>Target</th><th>Action</th></tr></thead>
-<tbody>{% for m in measurements %}<tr><td>{{ m.recorded_at|date:"j M Y, H:i" }}</td><td>{{ m.weight_kg }} kg</td><td>{{ m.bmi }}</td><td>{{ m.profile.calories }} kcal</td>
-<td><form method="post" action="/measurements/{{ m.pk }}/delete/" onsubmit="return confirm('Remove this measurement? Your newest remaining entry will set your targets.')">{% csrf_token %}<button class="quiet">Remove</button></form></td></tr>{% endfor %}</tbody></table></div></section>
-{% endif %}
-<script>
-const form=document.querySelector('#metrics'),out=document.querySelector('#preview');
-let timer,version=0;
-function preview(){
- const id=++version;
- clearTimeout(timer);
- out.textContent='';
- if(!form.matches(':valid'))return;
- timer=setTimeout(async()=>{
-  try{
-   const res=await fetch('/api/me/preview/',{method:'POST',body:new FormData(form)});
-   if(!res.ok)return;
-   const data=await res.json();
-   if(id===version)out.textContent='BMI '+data.bmi+' · TDEE '+data.tdee+' · Target '+data.calories+' kcal/day';
-  }catch{if(id===version)out.textContent='Preview unavailable';}
- },250);
-}
-form.addEventListener('input',preview);preview();
-</script>
-{% elif page == 'Workouts' %}
-{% include 'workout.html' %}
+<div class="row mb-6">
+<div><small class="eyebrow">{{ user.username }} &nbsp; / &nbsp; {% now "D, j M Y" %}</small>
+<h1 class="mb-0 mt-2">{% if page == 'Overview' %}Dashboard{% elif page == 'Water' %}Water tracker{% else %}{{ page }}{% endif %}</h1></div>
+{% if page == 'Overview' %}<a class="cta" href="/workouts/">+ Log workout</a>{% endif %}</div>
+{% if page == 'Profile' %}{% include 'profile.html' %}
+{% elif page == 'Workouts' %}{% include 'workout.html' %}
+{% elif page == 'Nutrition' %}{% include 'nutrition.html' %}
+{% elif page == 'Water' %}{% include 'water.html' %}
+<section id="water-history"><h2>Daily history</h2>{% for b in buckets %}<div class="line" {% if b.date == today.water.date %}data-today{% endif %}><span>{{ b.date }}</span><b>{{ b.amount_ml }} ml</b></div>{% empty %}<span class="empty">Log your first glass above.</span>{% endfor %}{% include 'pages.html' with rows=buckets %}</section>
+{% elif page == 'Progress' %}{% include 'charts.html' %}
+{% elif page == 'AI Coach' %}{% include 'chat.html' %}
+{% elif page == 'Settings' %}<section><h2>{{ user.username }}</h2><p>{{ user.email }}</p><div class="line"><a href="/profile/">Edit profile and daily water target</a><a href="/password/">Change password</a></div></section>
 {% else %}
-{% if not p %}<section><h2>Set your first weight and goal</h2><p class="text-stone-400 mb-5">Add your measurements to calculate energy and meal targets.</p><a href="/profile/" class="cta">Set up profile</a></section>{% endif %}
-{% if page == 'Overview' %}
-<section class="week grid items-center md:grid-cols-2 gap-6">
-<div><small class="uppercase tracking-widest">This week</small>
-<h2 class="mt-2 mb-0 text-2xl">{{ weekly_sessions }} session{{ weekly_sessions|pluralize }} · {{ weekly_minutes }} min</h2></div>
-<div class="grid grid-cols-7 gap-1 text-center">{% for label,count in days %}
-<div><small>{{ label }}</small><div class="mx-auto mt-2 w-9 h-9 grid place-items-center rounded-full {% if count %}bg-lime-300 text-black font-bold{% else %}border border-white/20 text-stone-400{% endif %}">{{ count|default:"·" }}</div></div>
-{% endfor %}</div></section>
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-<article><small>Current weight</small><strong>{{ p.weight_kg|default:'–' }} kg</strong></article>
-<article><small>Goal weight</small><strong>{{ p.goal_weight_kg|default:'–' }} kg</strong></article>
-<article><small>Active weeks in a row</small><strong class="text-lime-300">{{ streak }}</strong></article>
-<article><small>Lifetime volume</small><strong>{{ volume }} kg</strong></article></div>
-<div class="grid md:grid-cols-3 gap-5">
-<section class="md:col-span-2 min-w-0"><div class="row"><h2>Progress · kg</h2>
-<select class="w-auto max-w-full" id="metric" aria-label="Progress metric"><option>Body weight</option>{% for name in strength %}<option>{{ name }}</option>{% endfor %}</select></div>
-<div class="h-64 mt-5"><canvas id="plot"></canvas><p id="empty">Save a measurement to see your trend.</p></div></section>
-<section><h2>Daily targets</h2>{% if p %}<strong class="text-lime-300">{{ p.calories }} kcal</strong>
-{% for key,val in p.macros.items %}<div class="row py-3 border-b border-white/10"><span>{{ key|capfirst }}</span>{{ val }} g</div>{% endfor %}
-<p class="mt-4 text-stone-400">BMI {{ p.bmi }} · BMR {{ p.bmr }}<br>TDEE {{ p.tdee }} kcal/day</p>
-<a class="text-lime-300" href="/nutrition/">See meal plan →</a>{% else %}Complete your profile to start.{% endif %}</section></div>
-{{ weights|json_script:"weights" }}{{ strength|json_script:"strength" }}
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
- const series=[JSON.parse(document.querySelector('#weights').textContent),...Object.values(JSON.parse(document.querySelector('#strength').textContent))];
- const metric=document.querySelector('#metric'),canvas=document.querySelector('#plot');
- let chart;
- function draw(){
-  chart?.destroy();
-  const rows=series[metric.selectedIndex];
-  canvas.hidden=!rows.length;
-  document.querySelector('#empty').hidden=!!rows.length;
-  if(rows.length) chart=new Chart(canvas,{type:'line',data:{labels:rows.map(x=>x[0]),datasets:[{label:'kg',data:rows.map(x=>x[1]),borderColor:'#bef264',backgroundColor:'#bef26418',fill:true,tension:.2}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}});
- }
- metric.onchange=draw;draw();
-});
-</script>
-{% elif p %}
-<h2>{{ p.goal|capfirst }} · {{ completed.kcal }} / {{ p.calories }} kcal</h2>
-<p>Protein {{ completed.protein }}/{{ p.macros.protein }} g · Carbs {{ completed.carbs }}/{{ p.macros.carbs }} g · Fats {{ completed.fats }}/{{ p.macros.fats }} g</p>
-<small>These are budgeted targets for each meal. Actual nutrition depends on portions.</small>
-{% for meal in meals %}<section class="row"><div><h2>{{ meal.name }}</h2>
-<small>{{ meal.kcal }} kcal · {{ meal.protein }} g protein · {{ meal.carbs }} g carbs · {{ meal.fats }} g fat</small></div>
-<form method="post">{% csrf_token %}<button name="meal" value="{{ forloop.counter0 }}" {% if meal.done %}class="quiet"{% endif %}>{% if meal.done %}✓ Done · Undo{% else %}Mark complete{% endif %}</button></form></section>{% endfor %}
-{% endif %}
-{% endif %}
-{% endblock %}
+{% if not p %}<section class="row"><div><h2>Start with your goal</h2><p>Add your measurements for personalized estimates.</p></div><a href="/profile/" class="cta">Set up profile</a></section>{% endif %}
+<div class="grid lg:grid-cols-5 gap-4">
+<section class="lg:col-span-3 energy"><small class="eyebrow">Food budget · today</small>
+<strong class="figure">{{ today.remaining|default_if_none:"—" }} <small>kcal left</small></strong>
+<div class="grid grid-cols-3 gap-2 my-5">
+<div><small>Food intake</small><strong>{{ today.consumed }}</strong></div>
+<div><small>Exercise</small><strong>{{ today.burned }}</strong></div>
+<div><small>Net kcal</small><strong>{{ today.net }}</strong></div></div>
+<div class="line"><span>Daily target</span><b>{{ p.calories|default:"—" }} kcal</b></div>
+<small>Exercise is already included in estimated daily expenditure.</small></section>
+<div class="lg:col-span-2">{% include 'water.html' %}</div></div>
+<section class="row week"><div><small class="eyebrow">This week</small><h2 class="mt-2 mb-1">{{ weekly_sessions }} session{{ weekly_sessions|pluralize }} · {{ weekly_minutes }} min</h2><small>{{ weekly_volume }} kg lifted · {{ today_workouts }} workout{{ today_workouts|pluralize }} today</small></div>
+<div class="grid grid-cols-7 gap-1 text-center">{% for label,count in days %}<div><small>{{ label }}</small><b class="day {% if count %}active{% endif %}">{{ count|default:"·" }}</b></div>{% endfor %}</div></section>
+<div class="grid md:grid-cols-2 gap-4"><section><h2>Training totals</h2><div class="line">Sessions <b>{{ total_workouts }}</b></div><div class="line">Personal records <b>{{ personal_records }}</b></div><div class="line">Active weeks in a row <b>{{ streak }}</b></div><div class="line">Lifetime volume <b>{{ volume }} kg</b></div></section>
+<section><h2>Body metrics <small>Adult estimates</small></h2>
+<div class="line">Current → goal <b>{{ p.weight_kg|default:"—" }} → {{ p.goal_weight_kg|default:"—" }} kg</b></div>
+<div class="line">BMI <b>{{ p.bmi }} {{ p.bmi_category|default:"—" }}</b></div>
+<div class="line">BMR <b>{{ p.bmr|default:"—" }} kcal</b></div>
+<div class="line">TDEE <b>{{ p.tdee|default:"—" }} kcal</b></div></section></div>
+{% include 'charts.html' %}{% include 'chat.html' %}
+{% endif %}{% endblock %}

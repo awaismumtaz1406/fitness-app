@@ -1,0 +1,1 @@
+<div class="row mt-4">{% if rows.has_previous %}<a href="{% querystring page=rows.previous_page_number %}">← Previous</a>{% endif %}{% if rows.has_next %}<a href="{% querystring page=rows.next_page_number %}">Next →</a>{% endif %}</div>

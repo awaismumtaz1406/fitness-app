@@ -5,7 +5,7 @@ from django.utils import timezone
 from apps.nutrition.models import NutritionLog, WaterLog
 from apps.nutrition.services import water
 from apps.workouts.models import Workout
-from apps.workouts.services import stats
+from apps.workouts.services import stats, workout_page
 
 from .common import midnight, period
 from .metrics import targets
@@ -90,7 +90,8 @@ def analytics(uid, params):
         measurements.append(
             dict(date=item.recorded_at, weight_kg=item.weight_kg, bmi=item.bmi)
         )
-    summary = stats(uid, start=start, end=end)
+    selected = workout_page(uid, {**params, "start": start, "end": end})["results"]
+    summary = stats(uid, selected, start=start, end=end)
     weeks = {}
     for index, row in enumerate(rows):
         day = start + timedelta(days=index)

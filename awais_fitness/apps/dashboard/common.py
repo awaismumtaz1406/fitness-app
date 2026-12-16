@@ -1,4 +1,4 @@
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from bson import ObjectId
 from django import forms
@@ -21,12 +21,7 @@ class LogDate(forms.DateField):
 
     def clean(self, value):
         day = super().clean(value)
-        if (
-            day
-            and not timezone.localdate().replace(year=2000, month=1, day=1)
-            <= day
-            <= timezone.localdate()
-        ):
+        if day and not date(2000, 1, 1) <= day <= timezone.localdate():
             raise forms.ValidationError("Choose a date from 2000 through today.")
         return day
 

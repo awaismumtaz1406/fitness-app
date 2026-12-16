@@ -140,7 +140,7 @@ def edit_session(request, key):
         messages.success(request, "Session deleted. Records and volume updated.")
         return redirect("/workouts/")
     initial = session_data(workout)["exercises"]
-    entries = Entries(data, initial=initial)
+    entries = Entries(data, initial=initial if data is None else None)
     form = Session(data, initial=session_data(workout))
     if form.is_valid() and entries.is_valid():
         if not record(uid, form.cleaned_data, entries.cleaned_data, existing=workout):

@@ -1,11 +1,11 @@
 """Local development setup. Run with Python 3.12 from a checkout."""
+
 import os
-from pathlib import Path
 import secrets
 import shutil
 import subprocess
-import sys
 import venv
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 VENV = ROOT / (".venv312" if (ROOT / ".venv312").exists() else ".venv")
@@ -25,7 +25,12 @@ def configure():
     if template.splitlines().count("SECRET_KEY=") != 1:
         raise SystemExit("Expected one blank SECRET_KEY in .env.example")
     content = template.replace("SECRET_KEY=", "SECRET_KEY=" + secrets.token_urlsafe(64))
-    with open(target, "x", encoding="utf-8", opener=lambda path, flags: os.open(path, flags, 0o600)) as f:
+    with open(
+        target,
+        "x",
+        encoding="utf-8",
+        opener=lambda path, flags: os.open(path, flags, 0o600),
+    ) as f:
         f.write(content)
     print("Created a private .env with a new Django key.")
 

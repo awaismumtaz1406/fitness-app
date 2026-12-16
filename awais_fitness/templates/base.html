@@ -2,17 +2,31 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Awais Fitness | {{ page|default:"Account" }}</title>
+<title>{{ page|default:"Welcome" }} · Awais Fitness</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="{% static 'app.css' %}">
 <script defer src="{% static 'chart.js' %}"></script>
+<script defer src="{% static 'app.js' %}"></script>
 <script defer src="{% static 'alpine.js' %}"></script>
-</head><body><main>
-{% if demo %}<p class="text-center py-2 text-xs text-lime-300 bg-lime-300/10">Local preview · Temporary data clears when the server stops</p>{% endif %}
-<header><a href="/" class="font-black tracking-tight text-xl italic"><span class="text-lime-300">///</span> AWAIS FITNESS</a>
+</head><body class="{% if user.is_authenticated %}member{% endif %}">
+<header x-data="{open:false}" @keydown.escape.window="open=false">
+<a href="/" class="brand"><svg width="32" height="26" viewBox="0 0 32 26" fill="currentColor" aria-hidden="true"><path d="M0 25 11 1h7L7 25zm10 0L21 1h7L17 25zm11 0 6-13 5 13z"/></svg> AWAIS <span>FITNESS</span></a>
 {% if user.is_authenticated %}
-<nav><a href="/" {% if page == "Overview" %}aria-current="page"{% endif %}>Overview</a><a href="/workouts/" {% if page == "Workouts" %}aria-current="page"{% endif %}>Workouts</a><a href="/nutrition/" {% if page == "Nutrition" %}aria-current="page"{% endif %}>Nutrition</a><a href="/profile/" {% if page == "Profile" %}aria-current="page"{% endif %}>Profile</a></nav>
-<form action="/logout/" method="post">{% csrf_token %}<button class="quiet">Sign out</button></form>
-{% endif %}</header>
-{% for message in messages %}<p role="status" class="mb-5 text-lime-300">{{ message }}</p>{% endfor %}
+<button class="quiet lg:hidden" :aria-expanded="open" @click="open=!open">Menu</button>
+<nav :class="open?'show':''" aria-label="Main">
+<small>Training</small>
+<a href="/"><svg><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Dashboard</a>
+<a href="/workouts/"><svg><path d="M2 10v4m3-8v12m14-12v12m3-8v4M5 12h14"/></svg>Workouts</a>
+<a href="/nutrition/"><svg><path d="M4 3v6q4 5 8 0V3M8 3v18m11 0V3q-5 4-4 10h4"/></svg>Nutrition</a>
+<a href="/water/"><svg><path d="M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13Z"/></svg>Water tracker</a>
+<a href="/progress/"><svg><path d="M3 4v16h18M6 15l5-6 4 3 6-8"/></svg>Progress</a>
+<a href="/ai/"><svg><path d="M10 3Q9 11 2 12q7 1 8 9 1-8 8-9-7-1-8-9ZM19 2v6m-3-3h6"/></svg>AI Coach</a>
+<small>Account</small>
+<a href="/profile/"><svg><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</a>
+<a href="/settings/"><svg><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Settings</a>
+<form action="/logout/" method="post">{% csrf_token %}<button class="quiet w-full">Sign out</button></form></nav>
+{% else %}<a href="/login/">Sign in ↗</a>{% endif %}</header>
+<main>
+{% for message in messages %}<p class="toast" role="status">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main></body></html>

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block body %}
+<div class="hero">
+<small class="eyebrow">Personal training journal</small>
+<h1>Train with<br><em>purpose.</em></h1>
+<p class="text-lg text-stone-300 max-w-md mb-8">Track every set, meal and glass of water. See how your habits change over time, all in one private dashboard.</p>
+<a class="cta" href="/signup/">Create account &nbsp; →</a>
+<svg viewBox="0 0 360 460" aria-hidden="true"><g transform="rotate(32 180 230)" stroke="currentColor" fill="none"><rect x="152" y="30" width="56" height="400" rx="6" fill="#1c211f"/><path d="M165 115v230m15-230v230m15-230v230" stroke-dasharray="3 3"/>{% for pos in "ab" %}<g {% if forloop.last %}transform="translate(360,460) rotate(180)"{% endif %}><rect x="60" y="42" width="240" height="48" rx="13" fill="#2a312c"/><rect x="26" y="90" width="308" height="54" rx="12" fill="#baf659"/><rect x="44" y="99" width="272" height="36" rx="6" stroke="#070a08"/><path d="M90 42v48m180-48v48"/></g>{% endfor %}</g></svg>
+</div>{% endblock %}

@@ -1,0 +1,9 @@
+<details id="coach" {% if page == 'AI Coach' %}open{% endif %}>
+<summary>AI Coach</summary>
+{% if coach_status %}<p class="mt-4">{{ coach_status }}</p>{% else %}
+<div id="conversation" role="log" aria-live="polite"></div>
+<div id="suggestions" class="flex flex-wrap gap-2 my-4"><button>How am I progressing toward my goal?</button><button>How many calories are remaining today?</button><button>What should I train today?</button><button>Have I reached my protein target?</button><button>Summarize my last five workouts.</button></div>
+<form id="chat"><label><input type="checkbox" required> I agree to send my question, body metrics, targets, today's intake and recent workouts and weights to Google Gemini for each answer. Avoid including personal identifiers.</label>
+<label class="block my-4">Your question<input required maxlength="1000" autocomplete="off" placeholder="Ask about your training…"></label>
+<button>Send</button> <button type="button" class="quiet" id="clear">Clear conversation</button>
+<output aria-live="polite"></output></form>{% endif %}</details>

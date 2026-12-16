@@ -44,7 +44,7 @@ def build_context(uid, personalized=False):
                 calories_burned=w.calories_burned,
                 exercises=[
                     dict(
-                        name=e["name"],
+                        name="Custom exercise" if "@" in e["name"] else e["name"],
                         sets=len(e["sets"]),
                         peak_kg=max(s["weight_kg"] for s in e["sets"]),
                         reps=sum(s["reps"] for s in e["sets"]),

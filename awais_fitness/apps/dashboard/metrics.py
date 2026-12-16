@@ -34,6 +34,7 @@ class Metrics(forms.Form):
                     "Very Active",
                     "Extremely Active",
                 ],
+                strict=False,
             )
         )
     )

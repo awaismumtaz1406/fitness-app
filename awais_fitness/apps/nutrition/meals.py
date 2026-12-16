@@ -38,7 +38,9 @@ def meals(uid, p, toggle=None):
         done = q.first().done
     rows = []
     totals = dict(kcal=p["calories"], **p["macros"])
-    for i, (name, share) in enumerate(zip(menus[p["goal"]], [0.25, 0.35, 0.1, 0.3])):
+    for i, (name, share) in enumerate(
+        zip(menus[p["goal"]], [0.25, 0.35, 0.1, 0.3], strict=False)
+    ):
         targets = {
             k: round(v * share) if i < 3 else v - sum(r[k] for r in rows)
             for k, v in totals.items()

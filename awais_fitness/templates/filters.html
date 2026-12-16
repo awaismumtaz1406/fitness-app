@@ -1,0 +1,8 @@
+<form class="grid sm:grid-cols-2 xl:grid-cols-5 items-end gap-2 mb-4">
+<label>Search<input name="q" maxlength="64" value="{{ params.q }}"></label>
+<label>Filter<select name="{% if page == 'Nutrition' %}meal_type{% else %}category{% endif %}"><option value="">All types</option>{% for k,v in choices %}<option {% if params.category == k or params.meal_type == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>From<input type="date" name="start" value="{{ params.start|date:'Y-m-d' }}"></label>
+<label>Through<input type="date" name="end" value="{{ params.end|date:'Y-m-d' }}"></label>
+<button>Filter</button></form>
+<div class="row">{% if logs.page > 1 %}{% with previous=logs.page|add:"-1" %}<a href="{% querystring page=previous %}">← Previous</a>{% endwith %}{% endif %}
+{% if logs.more %}{% with next=logs.page|add:"1" %}<a href="{% querystring page=next %}">Next →</a>{% endwith %}{% endif %}</div>

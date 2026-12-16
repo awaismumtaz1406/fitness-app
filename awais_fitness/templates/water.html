@@ -1,0 +1,8 @@
+<section id="water" data-date="{{ today.water.date }}">
+<div class="row"><h2>Water intake</h2><a href="/water/">History ↗</a></div>
+<strong><span id="intake">{{ today.water.amount_ml }}</span> <small>/ {{ today.water.target_ml }} ml</small></strong>
+<progress max="100" value="{{ today.water.percent }}" aria-label="Water target"></progress>
+<div class="row mb-4"><small id="percent">{{ today.water.percent }}%</small><small>Daily goal</small></div>
+<div class="flex flex-wrap gap-2"><button data-water="increment">+250 ml</button><button class="quiet" data-water="decrement">−250 ml</button><button class="quiet" data-water="reset">Reset</button></div>
+<form class="flex gap-2 mt-3" id="custom"><input type="number" min="1" max="5000" required aria-label="Custom water amount in ml" placeholder="Custom ml"><button class="quiet">Add</button></form>
+<output role="status"></output></section>

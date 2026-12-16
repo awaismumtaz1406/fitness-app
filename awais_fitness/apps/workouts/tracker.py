@@ -52,6 +52,8 @@ def record(uid, session, rows, existing=None):
     items = library(uid)
     exercises = []
     for row in rows:
+        if not row:
+            continue
         row = {
             **row,
             "sets": row.get("sets") or 1,
