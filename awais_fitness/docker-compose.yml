@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/
+      MONGODB_NAME: awais_fitness
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/',timeout=4)"]
+      interval: 20s
+      timeout: 6s
+      retries: 5
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - fitness_data:/data/db
+    healthcheck:
+      test: ["CMD","mongosh","--quiet","--eval","db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+volumes:
+  fitness_data:

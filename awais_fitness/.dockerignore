@@ -1,0 +1,13 @@
+*
+!requirements.txt
+!package*.json
+!app.js
+!vendor.cjs
+!style.css
+!templates/**
+!apps/**
+!config/**
+!manage.py
+**/__pycache__
+**/*.pyc
+.env*

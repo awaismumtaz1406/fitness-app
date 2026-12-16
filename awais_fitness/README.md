@@ -1,51 +1,50 @@
 # Awais Fitness
 
-Django web edition. The Tkinter and MySQL prototype remains at repository root. This app starts with an empty MongoDB database. It does not import desktop credentials or health records.
+Django 5.2, MongoEngine, DRF, Tailwind, Alpine and Chart.js. The web edition uses MongoDB exclusively. No SQL migrations or imports from the earlier desktop prototype are required.
 
-## Start in Codex on Windows
+## Windows
 
-Install Python 3.12 with the Python launcher and Node.js 22 or 24 with npm. From the repository root on the Django branch, run in PowerShell
+Start MongoDB Community Server locally. Install Python 3.12 and Node 22 or 24. From the repository root on a fresh checkout run
 
 ```powershell
-cd awais_fitness
+Set-Location awais_fitness
 py -3.12 bootstrap.py
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
 ```
 
-The setup creates .venv, installs pinned development and runtime dependencies, rebuilds frontend assets from package-lock.json, checks Python dependencies and runs the Django tests in memory. It creates a local .env from .env.example with a unique key only when .env is absent. Keep .env private. If you created it manually, ensure SECRET_KEY is populated. Run the setup again after dependency changes. In Codex or VS Code select `.venv\Scripts\python.exe` as the interpreter.
-
-On Linux or macOS use `python3.12 bootstrap.py` and substitute `.venv/bin/python` for the Windows interpreter below.
-
-## Preview without MongoDB
+This development machine already had a Python 3.11 environment. The separate 3.12 environment takes precedence in bootstrap and preview.ps1. From awais_fitness use
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py runserver --settings=config.demo --noreload
+.\.venv312\Scripts\python.exe bootstrap.py
+.\.venv312\Scripts\python.exe manage.py runserver 127.0.0.1:8000
 ```
 
-Open http://127.0.0.1:8000/signup/ and use fictional data. Stop with Ctrl+C to clear all preview data. Nothing transfers to MongoDB. The standalone preview.ps1 also installs dependencies and starts the preview without creating .env.
+Visit http://127.0.0.1:8000/ and create an account. Complete Profile before recording additional measurements. Repeat an exercise row for sets at different loads. Meal suggestions are budgets. Use Log a meal to count food.
 
-## Connect MongoDB later
+Bootstrap creates a private .env only if absent. Set a random SECRET_KEY of at least 50 characters in a manually created file. Preserve its value across restarts. See .env.example for local defaults. Use a server-only MONGODB_URI without a database path, and MONGODB_NAME=awais_fitness. The health endpoint returns 503 if ping fails. No account features switch to temporary storage.
 
-Run the following on the computer hosting MongoDB Community Server. A remote Codex workspace has its own localhost. The default URI is `mongodb://localhost:27017/` and the database is `awais_fitness`. Edit MONGODB_URI and MONGODB_NAME in your local .env if needed. Start MongoDB and stop the preview before running these commands.
+## Optional services
+
+By default development reset links go to the local console. Keep that terminal private. Production uses SMTP. Configure EMAIL_BACKEND, EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and DEFAULT_FROM_EMAIL. Reset links expire in 30 minutes. Verify delivery and allowed hosts before releasing.
+
+AI Coach needs GEMINI_API_KEY and an explicitly chosen, available GEMINI_MODEL. The requested gemini-2.5-flash alias is blocked because [Google documents automatic rerouting and replacement pricing](https://ai.google.dev/gemini-api/docs/deprecations). Review current pricing and data processing terms before selecting a model. The app never chooses another model for you. A user must consent for each request. The question and summary go to Google, including recent movement names. Avoid identifiers in free text. Clearing the page removes local chat bubbles. The app stores no conversation history and cannot erase provider logs.
+
+## Checks
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py shell -c "from mongoengine.connection import get_db; print(get_db().command('ping'))"
-.\.venv\Scripts\python.exe manage.py runserver
+$python = ".\.venv312\Scripts\python.exe"
+npm.cmd ci
+npm.cmd run build
+& $python -m pip check
+& $python manage.py check
+& $python -m ruff check .
+& $python -m coverage run --source=apps manage.py test --settings=config.test
+& $python -m coverage report -m
+& $python verify_browser.py
 ```
 
-Open http://127.0.0.1:8000/signup/ and create an account. Save a profile, log a workout and revisit the overview. MongoEngine creates collections on first use. No SQL migrations are required. Rebuild frontend assets after editing templates or CSS.
+Use .venv on fresh checkouts. Only config.test uses mongomock. Never serve test settings. Browser verification requires Chrome, MongoDB on loopback and a free port 8000. It creates and drops its own randomly named database and saves local screenshots in evidence/. Rerun the frontend build after changing templates, app.js or style.css.
 
-## Tests
+## Containers and operations
 
-```powershell
-.\.venv\Scripts\python.exe manage.py test --settings=config.test
-```
-
-Tests use a disposable in-memory database. Never run a public server with test settings.
-
-## Implementation and roadmap
-
-1. Core web app. MongoEngine stores users, profiles, snapshots, private exercises, sessions and daily checklists. Django authenticates a transient user object with a MongoDB backend and signed cookies. Session identity determines ownership. New accounts have the client role. Coach access is reserved for future development.
-2. Tracking. Six training days plus recovery. Repeat an exercise row to change loads between sets. The first load establishes a baseline. A higher load earns a PR. Weeks start Monday in Pakistan time and an unfinished current week allows the previous streak to stand.
-3. Targets. Adult Mifflin-St Jeor estimates use activity factors from 1.2 to 1.9. Maintenance uses TDEE, bulk adds 10%, cut subtracts 10%. Meal examples allocate energy and macro budgets. Completion credits the budget, without measuring actual food intake. POST /api/me/preview/ accepts profile fields and returns estimates without saving.
-4. Local acceptance. Verify MongoDB persistence after a restart, unique indexes, separate accounts, daily rollover and concurrent saves. Before public deployment add login throttling, recovery, revocable sessions, history pagination, backup and deletion workflows, and review nutrition assumptions. Configure HTTPS, DEBUG=False, a private key, explicit allowed hosts and collectstatic. Review manage.py check --deploy.
-5. AI coach. GET /api/me/context/ returns the current account's targets and rolling seven days of exercises without email, password or notes. No model receives user data. Add opt-in consent, retention controls and chat history before connecting an AI provider.
+From this directory with .env populated for development run `docker compose up --build`. The web listener binds to loopback. Compose uses a separate MongoDB volume and publishes no database port. The compose configuration is for local development. See [architecture and operations](docs/ARCHITECTURE.md), [API](docs/API.md), [tests](docs/TEST_REPORT.md), [traceability](docs/SRS_TRACEABILITY.md) and [progress](PROGRESS.md).

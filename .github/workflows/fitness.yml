@@ -1,0 +1,38 @@
+name: Fitness checks
+on:
+  push:
+    branches: [main, feature/django-fitness]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 127.0.0.1:27017:27017
+    defaults:
+      run:
+        working-directory: awais_fitness
+    env:
+      DEBUG: "True"
+      SECRET_KEY: isolated-ci-only
+      MONGODB_NAME: fitness_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: npm ci && npm run build
+      - run: python manage.py check && python -m ruff check .
+      - run: python -m coverage run --source=apps manage.py test --settings=config.test
+      - run: python -m coverage report -m
+      - run: python verify_browser.py

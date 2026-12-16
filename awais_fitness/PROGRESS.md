@@ -8,4 +8,5 @@ ID | Requirement | Status | Files | Verification | Remaining
 04 | FR-3 | [x] | nutrition, app.js | Meal CRUD, rollover and 12 concurrent writes | None observed
 05 | FR-4 | [x] | dashboard, app.js | Chart totals and six widths | None observed
 06 | Coach | [~] | ai_coach | Mock success, consent, errors and unavailable UI | Live provider needs an explicit model and credentials
-07 | Release | [ ] | CI, docs | Pending | Browser and remote checks
+07 | QA | [x] | test_platform.py, verify_browser.py, docs | 18 tests passed, 93% app coverage, real database browser run passed | Chrome only
+08 | Release | [~] | CI, Dockerfile, compose, docs | Compose validation, Django checks and Ruff passed | Docker engine offline, see Actions for remote status
